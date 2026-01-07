@@ -2,21 +2,17 @@ import cv2
 import numpy as np
 import os
 import face_recognition as fr
-from fastapi import FastAPI, UploadFile, File
-from fastapi.middleware.cors import CORSMiddleware # Required for web
-from datetime import datetime
+from fastapi import FastAPI, UploadFile, File, Form  # Added Form here
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from datetime import datetime
+import mysql.connector
 import csv
+import io
 
 app = FastAPI()
 
-
-@app.get("/")
-async def main():
-    return FileResponse("index.html")
-
-    
-# --- NEW: ALLOW BROWSER ACCESS (CORS) ---
+# --- 1. MIDDLEWARE (Must be defined before routes) ---
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -24,36 +20,34 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-PATH = "images"
+# --- 2. CONFIGURATION ---
 CSV_FILE = "attendance.csv"
 
-# --- 1. PRE-LOAD AND ENCODE KNOWN FACES ---
-images = []
-class_names = []
-if not os.path.exists(PATH):
-    os.makedirs(PATH)
+def get_db_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="root",  # Ensure this matches your MySQL password
+        database="attendance_db"
+    )
 
-for i in os.listdir(PATH):
-    imgpath = os.path.join(PATH, i)
-    current_img = cv2.imread(imgpath)
-    if current_img is not None:
-        images.append(current_img)
-        class_names.append(i.split(".")[0])
+# --- 3. PAGE ROUTES ---
+# The Home/Welcome Page
+@app.get("/")
+async def serve_welcome():
+    return FileResponse("welcome.html")
 
-def face_encoding(images_list):
-    encode_list = []
-    for img in images_list:
-        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        encodings = fr.face_encodings(img_rgb)
-        if encodings:
-            encode_list.append(encodings[0])
-    return encode_list
+# The Live Camera Page (Linked to /attendance)
+@app.get("/attendance")
+async def serve_attendance():
+    return FileResponse("index.html")
 
-print("Encoding faces... please wait.")
-encode_list_knownface = face_encoding(images)
-print(f"Encoding complete! Loaded {len(class_names)} faces.")
+#  The Registration Page (Linked to /upload)
+@app.get("/upload")
+async def serve_upload():
+    return FileResponse("upload.html")
 
-# --- 2. ATTENDANCE LOGGING LOGIC ---
+# --- 4. ATTENDANCE LOGIC ---
 def log_attendance(name):
     file_exists = os.path.isfile(CSV_FILE)
     with open(CSV_FILE, mode="a", newline="") as f:
@@ -63,37 +57,87 @@ def log_attendance(name):
         time_now = datetime.now().strftime("%H:%M:%S")
         writer.writerow([name, time_now])
 
-# --- 3. THE API ENDPOINT ---
-@app.post("/recognize")
-async def recognize_face(file: UploadFile = File(...)):
-    contents = await file.read()
-    nparr = np.frombuffer(contents, np.uint8)
-    img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    
-    # Optimization: Resize for faster recognition
-    img_small = cv2.resize(img, (0, 0), None, 0.25, 0.25)
-    img_rgb = cv2.cvtColor(img_small, cv2.COLOR_BGR2RGB)
-    
-    face_locs = fr.face_locations(img_rgb)
-    face_encodes = fr.face_encodings(img_rgb, face_locs)
-    
-    detected_names = []
-
-    for encode in face_encodes:
-        matches = fr.compare_faces(encode_list_knownface, encode)
-        distance = fr.face_distance(encode_list_knownface, encode)
+# --- 5. REGISTER ENDPOINT (To MySQL) ---
+@app.post("/register")
+async def register_person(name: str = Form(...), file: UploadFile = File(...)):
+    try:
+        contents = await file.read()
+        nparr = np.frombuffer(contents, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
         
-        if len(distance) > 0:
-            index = np.argmin(distance)
-            if matches[index]:
-                name = class_names[index].upper()
-                log_attendance(name)
-            else:
-                name = "UNKNOWN"
-            detected_names.append(name)
+        if img is None:
+            return {"status": "error", "message": "Invalid image file."}
 
-    return {
-        "status": "success",
-        "detected": detected_names,
-        "count": len(detected_names)
-    }
+        rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        encodings = fr.face_encodings(rgb_img)
+
+        if not encodings:
+            return {"status": "error", "message": "No face detected in the photo."}
+
+        face_encoding_bytes = encodings[0].tobytes()
+
+        db = get_db_connection()
+        cursor = db.cursor()
+        query = "INSERT INTO known_faces (name, encoding) VALUES (%s, %s)"
+        cursor.execute(query, (name, face_encoding_bytes))
+        db.commit()
+        cursor.close()
+        db.close()
+
+        return {"status": "success", "message": f"{name} registered in MySQL!"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# --- 6. RECOGNIZE ENDPOINT (From MySQL) ---
+@app.post("/register")
+async def register_person(name: str = Form(...), file: UploadFile = File(...)):
+    try:
+        # Clean the name (remove extra spaces)
+        clean_name = name.strip().lower()
+
+        contents = await file.read()
+        nparr = np.frombuffer(contents, np.uint8)
+        img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        
+        if img is None:
+            return {"status": "error", "message": "Invalid image file."}
+
+        rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        encodings = fr.face_encodings(rgb_img)
+
+        if not encodings:
+            return {"status": "error", "message": "No face detected in the photo."}
+
+        face_encoding_bytes = encodings[0].tobytes()
+
+        # --- DATABASE OPERATION ---
+        db = get_db_connection()
+        cursor = db.cursor()
+        
+        # This query handles the duplicate check automatically
+        query = """
+            INSERT INTO known_faces (name, encoding) 
+            VALUES (%s, %s) 
+            ON DUPLICATE KEY UPDATE encoding = VALUES(encoding)
+        """
+        
+        cursor.execute(query, (clean_name, face_encoding_bytes))
+        db.commit()
+        
+        action = "updated" if cursor.rowcount == 2 else "registered"
+        
+        cursor.close()
+        db.close()
+
+        return {
+            "status": "success", 
+            "message": f"{clean_name.title()} {action} successfully!"
+        }
+
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# --- 7. SERVER START ---
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)

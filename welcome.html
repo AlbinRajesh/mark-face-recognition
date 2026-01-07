@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MARK | Face Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981; /* Emerald */
+            --secondary: #065f46;
+            --bg: #0f172a; /* Deep Slate */
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg);
+            background-image: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: #f8fafc; 
+            margin: 0;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .glass-container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 { 
+            font-size: 3rem; 
+            font-weight: 700; 
+            letter-spacing: -1px;
+            margin-bottom: 0;
+            background: linear-gradient(to right, #fff, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle { color: #94a3b8; margin-bottom: 60px; font-weight: 300; }
+
+        .dashboard-grid {
+            display: flex;
+            gap: 30px;
+            max-width: 900px;
+        }
+
+        .card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 50px 40px;
+            width: 320px;
+            text-decoration: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(16, 185, 129, 0.1));
+            opacity: 0;
+            transition: 0.4s;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+            border-color: rgba(16, 185, 129, 0.5);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card:hover::before { opacity: 1; }
+
+        .icon-box {
+            width: 70px;
+            height: 70px;
+            background: rgba(16, 185, 129, 0.1);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 25px;
+            color: var(--primary);
+            font-size: 30px;
+        }
+
+        .card h3 { color: #fff; margin: 10px 0; font-size: 1.4rem; }
+        .card p { color: #94a3b8; font-size: 0.95rem; line-height: 1.6; }
+
+        /* Fancy background blobs */
+        .blob {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: #10b981;
+            filter: blur(120px);
+            opacity: 0.15;
+            z-index: 0;
+            border-radius: 50%;
+        }
+        .blob-1 { top: -100px; right: -100px; }
+        .blob-2 { bottom: -100px; left: -100px; }
+
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="glass-container">
+        <h1>MARK <span style="font-weight: 300;"></span></h1>
+        <p class="subtitle"> biometric attendance management.</p>
+
+        <div class="dashboard-grid">
+            <a href="/attendance" class="card">
+                <div class="icon-box">◈</div>
+                <h3>Live Portal</h3>
+                <p>Deploy high-speed neural recognition for real-time monitoring.</p>
+            </a>
+
+            <a href="/upload" class="card">
+                <div class="icon-box">⊕</div>
+                <h3>Registry</h3>
+                <p>Onboard new profiles to the secure encrypted database.</p>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
