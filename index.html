@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Face Recognition Kiosk</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background: #1a1a1a; color: white; }
+        .container { margin-top: 30px; }
+        video { border: 4px solid #4CAF50; border-radius: 15px; background: #000; }
+        #log { margin-top: 20px; font-size: 1.5rem; color: #4CAF50; height: 50px; }
+        .status-dot { height: 15px; width: 15px; background-color: #bbb; border-radius: 50%; display: inline-block; }
+        .online { background-color: #4CAF50; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Attendance Kiosk</h1>
+        <p><span id="dot" class="status-dot"></span> System Live</p>
+        <video id="webcam" width="640" height="480" autoplay></video>
+        <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
+        <div id="log">Waiting for face...</div>
+    </div>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('canvas');
+        const log = document.getElementById('log');
+        const dot = document.getElementById('dot');
+
+        // Start Camera
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { 
+                video.srcObject = stream;
+                dot.classList.add('online');
+            });
+
+        async function scanFace() {
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, 640, 480);
+            
+            canvas.toBlob(async (blob) => {
+                const formData = new FormData();
+                formData.append('file', blob, 'frame.jpg');
+
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/recognize', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await response.json();
+                    
+                    if (data.detected.length > 0) {
+                        log.innerText = "Welcome, " + data.detected.join(", ");
+                    } else {
+                        log.innerText = "Scanning...";
+                    }
+                } catch (err) {
+                    log.innerText = "Server Offline";
+                }
+            }, 'image/jpeg');
+        }
+
+        // Scan every 2 seconds
+        setInterval(scanFace, 2000);
+    </script>
+</body>
+</html>
