@@ -9,6 +9,7 @@
         :root {
             --primary: #10b981;
             --bg: #0f172a;
+            --danger: #ef4444;
         }
 
         body { 
@@ -133,9 +134,52 @@
         .check-icon { font-size: 80px; color: var(--primary); margin-bottom: 20px; }
         .mark-text { font-size: 2.5rem; font-weight: 800; color: white; }
         .time-text { font-size: 1.2rem; color: #94a3b8; margin-top: 10px; }
-        .btn-return { margin-top: 40px; border: 1px solid var(--primary); color: var(--primary); padding: 12px 30px; border-radius: 30px; text-decoration: none; transition: 0.3s; display: inline-block; }
-        .btn-return:hover { background: var(--primary); color: white; }
-        .back-link { margin-top: 25px; color: #475569; text-decoration: none; font-size: 0.8rem; display: block; }
+        
+        /* Button Styles */
+        .button-group {
+            margin-top: 40px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            transition: 0.3s;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-exit {
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #94a3b8;
+        }
+
+        .btn-exit:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        .back-link { 
+            margin-top: 25px; 
+            color: #475569; 
+            text-decoration: none; 
+            font-size: 0.8rem; 
+            display: inline-block;
+            transition: 0.3s;
+        }
+        .back-link:hover { color: var(--primary); }
     </style>
 </head>
 <body>
@@ -144,7 +188,11 @@
         <div class="check-icon">✓</div>
         <div id="display-name" class="mark-text">ATTENDANCE MARKED</div>
         <div id="display-time" class="time-text"></div>
-        <a href="/attendance" class="btn-return" onclick="location.reload()">NEXT PERSON</a>
+        
+        <div class="button-group">
+            <a href="/attendance" class="btn btn-primary" onclick="location.reload()">NEXT PERSON</a>
+            <a href="/" class="btn btn-exit">EXIT TO HOME</a>
+        </div>
     </div>
 
     <div class="blob blob-1"></div>
@@ -166,7 +214,7 @@
 
         <canvas id="canvas" width="640" height="480" style="display:none;"></canvas>
         <div id="log">SYSTEM READY: WAITING FOR TARGET</div>
-        <a href="/" class="back-link">← Terminal Home</a>
+        <a href="/" class="back-link">← TERMINAL HOME</a>
     </div>
 
     <script>
@@ -176,7 +224,6 @@
         const dot = document.getElementById('dot');
         const statusText = document.getElementById('status-text');
 
-        // Start Camera
         navigator.mediaDevices.getUserMedia({ video: true })
             .then(stream => { 
                 video.srcObject = stream;
@@ -205,7 +252,6 @@
                     
                     if (data.detected && data.detected.length > 0) {
                         const name = data.detected[0];
-                        
                         if (name !== "UNKNOWN") {
                             showSuccess(name);
                         } else {
@@ -221,21 +267,16 @@
         }
 
         function showSuccess(name) {
-            // Stop the scanning interval
             clearInterval(scanner);
-
-            // Stop the camera stream
             const stream = video.srcObject;
             if (stream) {
                 const tracks = stream.getTracks();
                 tracks.forEach(track => track.stop());
             }
 
-            // Set Time
             const now = new Date();
             const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-            // Update and Show Success Screen
             document.getElementById('display-name').innerText = name.toUpperCase() + " MARKED";
             document.getElementById('display-time').innerText = "TIMESTAMP: " + timeStr;
             
@@ -243,7 +284,6 @@
             document.getElementById('success-screen').style.display = 'flex';
         }
 
-        // Single interval to handle scanning
         let scanner = setInterval(scanFace, 2000);
     </script>
 </body>
