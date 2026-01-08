@@ -1,0 +1,20 @@
+
+# AI Face Recognition Attendance System
+
+A FastAPI-based web application that uses `face_recognition` and OpenCV to register faces into a MySQL database and log attendance via a web interface.
+
+## 🚀 Features
+- **Face Registration**: Upload a photo and name to store biometric encodings in MySQL.
+- **Real-time Recognition**: Process images to identify known individuals.
+- **Attendance Logging**: Automatically logs identified names to a CSV file.
+
+## 🛠️ Setup
+1. Clone the repo: `git clone <your-url>`
+2. Install dependencies: `pip install -r requirements.txt`
+3. Configure MySQL: Create a database `attendance_db` and a table `known_faces`.
+4. Run the server: `python main.py`
+
+## 📦 Tech Stack
+- **Backend**: FastAPI, Python
+- **Database**: MySQL
+- **AI/ML**: Face-Recognition (dlib), OpenCV

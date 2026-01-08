@@ -1,0 +1,12 @@
+# Python files
+__pycache__/
+*.pyc
+
+# Attendance data
+attendance.csv
+
+# Environment variables (if you use them later)
+.env
+
+# OS files
+.DS_Store
